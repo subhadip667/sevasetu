@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -21,32 +21,49 @@ namespace selfregistration
 
         protected void BtnGuest_Click(object sender, EventArgs e)
         {
-            string username = txtusername.Text.Trim();
+            string fullname = txtusername.Text.Trim();
             string password = txtpassword.Text;
             try
             {
                 con.Open();
-                string query = @"SELECT [Password]
-                                     FROM Registration
-                                     WHERE FullName = @FullName";
+                string query = @"SELECT COUNT(*)
+                     FROM Registration
+                     WHERE FullName = @fullname
+                     AND Password = @password";
+
                 using (SqlCommand cmd = new SqlCommand(query, con))
                 {
-                    cmd.Parameters.Add("@FullName",
-                        SqlDbType.NVarChar, 100).Value = username;
+                    cmd.Parameters.Add("@fullname",
+                        SqlDbType.VarChar, 20).Value = fullname;
 
-                    object result = cmd.ExecuteScalar();
+                    cmd.Parameters.Add("@password",
+                        SqlDbType.VarChar, 10).Value = password;
 
-                    if (result != null && result != DBNull.Value)
+                    int result = Convert.ToInt32(cmd.ExecuteScalar());
+
+                    if (result > 0)
                     {
                         Response.Redirect("sevasetu.html", false);
+                        Context.ApplicationInstance.CompleteRequest();
+                    }
+                    else
+                    {
+                        lblmsg.Text = "Invalid Username or Password";
                     }
                 }
-                lblmsg.Text = "Invalid Username or Password";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                lblmsg.Text = "Login error: " + ex.Message;
             }
+            finally
+            {
+                if (con.State == ConnectionState.Open)
+                {
+                    con.Close();
+                }
+            }
+
         }
 
         protected void BtnRegisttation_Click(object sender, EventArgs e)
